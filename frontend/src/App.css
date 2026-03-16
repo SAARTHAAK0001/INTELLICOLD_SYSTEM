@@ -382,11 +382,24 @@ body.light-mode {
   --text-secondary: #475569;
   --text-dim: #171a1e;
   --border: #cbd5e1;
-  --accent: #0ea5e9;
-  --safe: #22c55e;
-  --medium: #f59e0b;
-  --high: #f97316;
-  --critical: #ef4444;
+  --accent: #0284c7;
+  --safe: #16a34a;
+  --medium: #d97706;
+  --high: #ea580c;
+  --critical: #dc2626;
+
+  /* Override original :root vars that JSX components use directly */
+  --bg:       #f8fafc;
+  --bg2:      #f1f5f9;
+  --panel:    #ffffff;
+  --panel2:   #f1f5f9;
+  --border2:  #94a3b8;
+  --text:     #1e293b;
+  --dim:      #475569;
+  --white:    #0f172a;
+  --accent2:  #0369a1;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 }
 
 /* Apply theme colors to body and main containers */

@@ -60,16 +60,13 @@ import { useState, useEffect } from 'react';
 import { useShipments } from './hooks/useShipments';
 import Dashboard from './components/Dashboard';
 import RouteOptimizer from './components/RouteOptimizer';
-import QuantityManager from './components/QuantityManager';
 import Financial from './components/Financial';
 import AddShipmentModal from './components/AddShipmentModal';
-import VoiceAssistant from './components/VoiceAssistant';
 import './App.css';
 
 const TABS = [
   { id: 'dashboard', label: 'DASHBOARD' },
   { id: 'route',     label: 'ROUTE OPTIMIZER' },
-  { id: 'quantity',  label: 'QUANTITY MGR' },
   { id: 'financial', label: 'FINANCIAL' },
 ];
 
@@ -197,9 +194,6 @@ export default function App() {
         {tab === 'route' && (
           <RouteOptimizer shipments={shipments} defaultShipId={selectedId} />
         )}
-        {tab === 'quantity' && (
-          <QuantityManager shipments={shipments} onUpdate={updateQty} onAdd={() => setShowAdd(true)} />
-        )}
         {tab === 'financial' && (
           <Financial shipments={shipments} />
         )}
@@ -212,9 +206,6 @@ export default function App() {
           existingCount={shipments.length}
         />
       )}
-
-      {/* Voice Assistant Bot */}
-      <VoiceAssistant shipments={shipments} />
     </div>
   );
 }
