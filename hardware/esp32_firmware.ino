@@ -23,15 +23,15 @@
 //  ⚙️  CHANGE THESE BEFORE UPLOADING
 // ----------------------------------------------------------------
 
-const char* WIFI_SSID      = "OPPO";
-const char* WIFI_PASSWORD  = "namu@143";
+const char* WIFI_SSID      = "102";
+const char* WIFI_PASSWORD  = "vishranti102";
 
 // Your PC IP - run `ipconfig` (Windows) or `ifconfig` (Mac/Linux)
-const char* BACKEND_IP     = "10.162.177.147";      // ← CHANGE THIS!
+const char* BACKEND_IP     = "192.168.0.106";      // ← CHANGE THIS!
 const int   BACKEND_PORT   = 5000;
 
 // Must match your backend shipments_db
-const char* SHIPMENT_ID    = "S50803";
+const char* SHIPMENT_ID    = "S47402";
 const char* DEVICE_ID      = "ESP32_DEMO_001";
 
 // ----------------------------------------------------------------

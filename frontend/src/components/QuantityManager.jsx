@@ -32,7 +32,7 @@ function QtyRow({ ship, onUpdate }) {
           <div style={{ marginTop: 5 }}>
             <span className={`rb rb-${ship.risk_level}`}>{ship.risk_level}</span>
             <span style={{ fontSize: 9, color: 'var(--dim)', marginLeft: 8 }}>
-              {ship.quality_remaining}% quality · {ship.hours_to_spoilage}h safe
+              {ship.quality_remaining}% quality · {ship.hours_to_spoilage <= 0 ? 'Quality life expired' : `${ship.hours_to_spoilage}h safe`}
             </span>
           </div>
           <div className="qty-qbar-bg">

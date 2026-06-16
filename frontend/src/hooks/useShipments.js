@@ -4,36 +4,36 @@ import { DEMO_SHIPMENTS } from '../data/constants';
 const API = 'http://localhost:5000/api';
 
 export function useShipments() {
-  const [shipments,   setShipments]   = useState([]);
-  const [loading,     setLoading]     = useState(true);
-  const [online,      setOnline]      = useState(false);
-  const [lastUpdate,  setLastUpdate]  = useState(null);
+  const [shipments, setShipments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [online, setOnline] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState(null);
   const qtyOverrides = useRef({});
 
   const applyOverrides = useCallback((data) => {
     return data.map(s => ({
       ...s,
-      qty_kg:       qtyOverrides.current[s.id]?.qty_kg       ?? s.qty_kg       ?? 500,
+      qty_kg: qtyOverrides.current[s.id]?.qty_kg ?? s.qty_kg ?? 500,
       value_per_kg: qtyOverrides.current[s.id]?.value_per_kg ?? s.value_per_kg ?? 200,
     }));
   }, []);
 
   const fetch_ = useCallback(async () => {
     try {
-      const res  = await fetch(`${API}/shipments`, { signal: AbortSignal.timeout(4000) });
+      const res = await fetch(`${API}/shipments`, { signal: AbortSignal.timeout(4000) });
       const data = await res.json();
-      setShipments(applyOverrides(data));
+      setShipments(applyOverrides(data).filter(s => !s.name.toLowerCase().includes('vaccine')));
       setOnline(true);
       setLastUpdate(new Date());
     } catch {
       setOnline(false);
-      
+
       setShipments(prev => {
         // If we have NO local shipments, initialize with the DEMO data
         if (prev.length === 0) {
-          return applyOverrides(DEMO_SHIPMENTS);
+          return applyOverrides(DEMO_SHIPMENTS).filter(s => !s.name.toLowerCase().includes('vaccine'));
         }
-        
+
         // Otherwise, EVOLVE the existing local state so user-added entries aren't deleted
         return prev.map(s => {
           let updatedS = { ...s };
@@ -111,14 +111,14 @@ export function useShipments() {
         const newRisk = Math.min(3, s.risk_index + 1);
         return {
           ...s,
-          quality_remaining: Math.max(0,  s.quality_remaining  - 18),
-          hours_to_spoilage: Math.max(0,  s.hours_to_spoilage  - 6),
-          risk_index:  newRisk,
-          risk_level:  ['Low', 'Medium', 'High', 'Critical'][newRisk],
+          quality_remaining: Math.max(0, s.quality_remaining - 18),
+          hours_to_spoilage: Math.max(0, s.hours_to_spoilage - 6),
+          risk_index: newRisk,
+          risk_level: ['Low', 'Medium', 'High', 'Critical'][newRisk],
           features: s.features ? {
             ...s.features,
-            avg_temp_c:               s.features.avg_temp_c               + 6.5,
-            cumulative_damage_index:  s.features.cumulative_damage_index  + 1.4,
+            avg_temp_c: s.features.avg_temp_c + 6.5,
+            cumulative_damage_index: s.features.cumulative_damage_index + 1.4,
             temp_deviation_degree_hr: s.features.temp_deviation_degree_hr + 32,
           } : s.features,
         };

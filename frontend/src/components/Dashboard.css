@@ -1,3 +1,5 @@
+ /* ── All existing styles preserved + history panel added ── */
+
 .dashboard-layout {
   display: grid;
   grid-template-columns: 340px 1fr;
@@ -5,7 +7,6 @@
   align-items: start;
 }
 
-/* ── LEFT SIDEBAR ── */
 .dash-left { position: sticky; top: 16px; }
 .ship-list {
   display: flex; flex-direction: column; gap: 8px;
@@ -13,7 +14,6 @@
   overflow-y: auto; padding-right: 2px;
 }
 
-/* ── SHIP CARDS ── */
 .ship-card {
   display: flex; align-items: stretch;
   background: rgba(0,0,0,0.28); border: 1px solid var(--border);
@@ -66,14 +66,11 @@
 }
 .ship-card:hover .ship-remove { opacity: 1; }
 
-/* ── RIGHT DETAIL ── */
 .dash-right { display: flex; flex-direction: column; gap: 14px; }
 .detail-row1 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .detail-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .detail-row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
-/* ── QUALITY BLOCK ── */
-/* .quality-block  {} */
 .quality-header {
   display: flex; justify-content: space-between;
   align-items: flex-start; margin-bottom: 14px;
@@ -102,22 +99,33 @@
 .meta-k   { color: var(--dim); }
 .meta-v   { color: var(--white); font-weight: 500; }
 
-/* ── SENSOR GRID ── */
 .sensor-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
 .sensor-card {
-  background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+  background: var(--panel2, #0c1828);
+  border: 1px solid var(--border);
   border-radius: 6px; padding: 10px 12px;
+  transition: all 0.2s;
+}
+body.light-mode .sensor-card {
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.12);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
 }
 .sensor-label {
-  font-size: 8px; color: var(--dim);
+  font-size: 8px;
+  color: var(--dim);
   letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;
 }
+body.light-mode .sensor-label {
+  color: #475569 !important;
+}
 .sensor-val  { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+body.light-mode .sensor-val { color: #0f172a; }
 .sensor-unit { font-size: 11px; color: var(--dim); margin-left: 2px; font-family: var(--font-mono); }
+body.light-mode .sensor-unit { color: #475569; }
 
-/* ── ACTION LIST ── */
 .action-list { display: flex; flex-direction: column; gap: 7px; }
 .action-item {
   padding: 9px 12px; border-radius: 5px;
@@ -129,9 +137,94 @@
 .action-item.high { border-color: var(--high);     background: rgba(255,109,0,0.05); }
 .action-item.med  { border-color: var(--medium);   background: rgba(255,202,40,0.04); }
 
-/* ── EMPTY STATE ── */
 .empty-state  { color: var(--dim); font-size: 11px; padding: 24px 0; text-align: center; }
 .chart-empty  { padding: 60px 0; }
+
+/* ── TAB SWITCHER (NEW) ── */
+.dash-tabs {
+  display: flex; gap: 6px;
+  background: var(--panel2, rgba(0,0,0,0.25));
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px;
+}
+body.light-mode .dash-tabs {
+  background: #e2e8f0;
+  border-color: rgba(0,0,0,0.1);
+}
+.dash-tab {
+  flex: 1; padding: 8px 16px;
+  border: none; border-radius: 6px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.18s;
+  background: transparent; color: var(--dim);
+  letter-spacing: 0.3px;
+}
+.dash-tab:hover { color: var(--white); background: rgba(255,255,255,0.04); }
+.dash-tab.active {
+  background: rgba(0,200,240,0.12);
+  color: var(--accent);
+  border: 1px solid rgba(0,200,240,0.25);
+}
+
+/* ── HISTORY PANEL (NEW) ── */
+.history-panel {
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+.history-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.history-date-card {
+  background: var(--panel2, rgba(0,0,0,0.3));
+  border: 1px solid var(--border);
+  border-radius: 7px; padding: 10px 12px;
+  cursor: pointer; transition: all 0.18s;
+  text-align: center;
+}
+body.light-mode .history-date-card {
+  background: #f8fafc;
+  border-color: rgba(0,0,0,0.1);
+}
+.history-date-card:hover {
+  border-color: var(--accent);
+  background: rgba(0,200,240,0.05);
+}
+.history-date-card.active {
+  border-color: var(--accent);
+  background: rgba(0,200,240,0.1);
+  box-shadow: 0 0 12px rgba(0,200,240,0.1);
+}
+body.light-mode .history-date-card.active {
+  background: #e0f2fe;
+}
+
+.history-date-label {
+  font-size: 10px; font-weight: 700;
+  color: var(--white); margin-bottom: 4px;
+  letter-spacing: 0.3px;
+}
+.history-date-temp {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 700;
+  margin-bottom: 3px;
+}
+.history-date-meta {
+  font-size: 9px; color: var(--dim);
+}
+
+.history-detail {
+  background: var(--panel2, #0c1828);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px;
+}
+body.light-mode .history-detail {
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.12);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
 
 /* ── RESPONSIVE ── */
 @media (max-width: 1280px) {
@@ -140,8 +233,7 @@
   .ship-list        { max-height: none; display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 900px) {
-  .detail-row1,
-  .detail-row2,
-  .detail-row3 { grid-template-columns: 1fr; }
+  .detail-row1, .detail-row2, .detail-row3 { grid-template-columns: 1fr; }
   .ship-list   { grid-template-columns: 1fr; }
+  .history-dates { grid-template-columns: repeat(3, 1fr); }
 }
