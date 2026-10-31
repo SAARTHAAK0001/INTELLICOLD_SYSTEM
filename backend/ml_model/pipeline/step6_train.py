@@ -1,7 +1,7 @@
 import pickle
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.metrics import accuracy_score, r2_score
+from sklearn.metrics import accuracy_score, classification_report, r2_score
 from sklearn.model_selection import train_test_split
 
 print("=======================================================")
@@ -82,6 +82,8 @@ risk_pred = risk_model.predict(X_test)
 risk_acc = accuracy_score(y_risk_test, risk_pred)
 
 print("Risk Accuracy:", round(risk_acc * 100, 2), "%")
+print("Risk Precision, Recall, and F1:")
+print(classification_report(y_risk_test, risk_pred))
 
 # ----------------------------
 # 2️⃣ Quality Model
@@ -142,6 +144,8 @@ action_pred = action_model.predict(X_test)
 action_acc = accuracy_score(y_action_test, action_pred)
 
 print("Action Accuracy:", round(action_acc * 100, 2), "%")
+print("Action Precision, Recall, and F1:")
+print(classification_report(y_action_test, action_pred))
 
 # ----------------------------
 # Save Models
