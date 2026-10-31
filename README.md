@@ -50,12 +50,12 @@ flowchart TD
     subgraph IoT ["IoT Telemetry & Edge Actuation"]
         DHT["DHT22 (Temp & Humidity)"] --> ESP["ESP32 Microcontroller"]
         MQ["MQ-135 (Gas & Air Quality)"] --> ESP
-        ESP -- "HTTP POST (JSON Telemetry)" --> API["FastAPI Backend (:5000)"]
-        ESP <-- "PWM Duty Cycle Feedback" -- MOS["IRLZ44N MOSFET + TEC1-12706 Peltier"]
+        ESP -->|HTTP POST Telemetry| API["FastAPI Backend (Port 5000)"]
+        MOS["IRLZ44N MOSFET + TEC1-12706 Peltier"] -->|PWM Dynamic Cooling| ESP
     end
 
     subgraph Backend ["FastAPI Server & ML Engine"]
-        API --> DB[(SQLite: sensor_data.db)]
+        API --> DB[("SQLite: sensor_data.db")]
         API --> PRE["ml_model/predict.py"]
         PRE --> M1["Risk Classifier (RF)"]
         PRE --> M2["Quality Regressor (RF)"]
@@ -64,7 +64,8 @@ flowchart TD
     end
 
     subgraph Frontend ["Web Dashboard (React 18)"]
-        UI["React Dashboard UI"] <-->|REST API / Polling| API
+        UI["React Dashboard UI"] -->|REST API Requests| API
+        API -->|Telemetry & Prediction Data| UI
         UI --> MAP["Leaflet / OpenStreetMap Route Tracking"]
         UI --> CRT["Recharts Time-Series Charts"]
         UI --> ACT["Live Action & Spoilage Alerting"]
@@ -80,13 +81,13 @@ The predictive engine processes both raw sensor inputs and engineered environmen
 1. **Engineered Features**:
    - `temp_excess`: Deviation above FSSAI safe threshold.
    - `temp_range`: Difference between shipment maximum and average temperature.
-   - `gas_stress_index`: Weighted aggregate of Ammonia ($NH_3$), Hydrogen Sulfide ($H_2S$), and Ethylene.
+   - `gas_stress_index`: Weighted aggregate of Ammonia (NH₃), Hydrogen Sulfide (H₂S), and Ethylene.
    - `thermal_load`: Cumulative degree-hours combined with relative humidity.
    - `cumulative_damage_index`: Exponential decay factor modeling biological respiration rate.
 
 2. **Models Produced (`backend/ml_model/models/`)**:
    - `risk_model.pkl`: Random Forest classifier mapping environmental telemetry to risk tiers.
-   - `quality_model.pkl`: Random Forest regressor calculating instantaneous quality index ($0-100\%$).
+   - `quality_model.pkl`: Random Forest regressor calculating instantaneous quality index (0–100%).
    - `time_model.pkl`: Gradient Boosting regressor computing remaining safe shelf-life in hours.
    - `action_model.pkl`: Prescriptive multi-class classifier recommending logistical or cooling actions.
    - `scaler.pkl`: StandardScaler fitted on 20+ numerical & encoded features.
@@ -101,7 +102,7 @@ The predictive engine processes both raw sensor inputs and engineered environmen
 | :--- | :--- | :--- |
 | **Microcontroller** | ESP32 30-pin DevKit V1 | Collects sensor data, computes edge state, sends HTTP payloads |
 | **Temperature & Humidity** | DHT22 (AM2302) | High-precision thermal and moisture tracking |
-| **Gas Detection** | MQ-135 Gas Sensor | Measures spoilage gases ($CO_2$, Ammonia, VOCs, Ethylene proxy) |
+| **Gas Detection** | MQ-135 Gas Sensor | Measures spoilage gases (CO₂, Ammonia, VOCs, Ethylene proxy) |
 | **Cooling Element** | TEC1-12706 Peltier Module | Thermoelectric heat pump for active chamber cooling |
 | **Switching / Driver** | IRLZ44N N-Channel MOSFET | High-speed logic-level PWM driver (5 kHz, 8-bit) |
 | **Power Supply** | 12V 10A DC SMPS | Powers Peltier module and cooling heatsink fans |
@@ -242,11 +243,11 @@ IntelliCold implements baseline safe storage temperature boundaries based on **F
 
 | Category | Commodities | Ideal Temperature Range |
 | :--- | :--- | :--- |
-| **Cold Fruits** | Apple, Grapes, Strawberry | $0^\circ\text{C} - 2^\circ\text{C}$ |
-| **Tropical Fruits** | Mango, Banana, Papaya, Pineapple | $10^\circ\text{C} - 14^\circ\text{C}$ |
-| **Vegetables** | Spinach, Broccoli, Cabbage, Carrot | $0^\circ\text{C} - 4^\circ\text{C}$ |
-| **Dairy & Poultry** | Milk, Butter, Yogurt, Chicken, Seafood | $1^\circ\text{C} - 4^\circ\text{C}$ |
-| **Pharmaceuticals** | Vaccines, Insulin | $2^\circ\text{C} - 8^\circ\text{C}$ |
+| **Cold Fruits** | Apple, Grapes, Strawberry | 0°C – 2°C |
+| **Tropical Fruits** | Mango, Banana, Papaya, Pineapple | 10°C – 14°C |
+| **Vegetables** | Spinach, Broccoli, Cabbage, Carrot | 0°C – 4°C |
+| **Dairy & Poultry** | Milk, Butter, Yogurt, Chicken, Seafood | 1°C – 4°C |
+| **Pharmaceuticals** | Vaccines, Insulin | 2°C – 8°C |
 
 ---
 
