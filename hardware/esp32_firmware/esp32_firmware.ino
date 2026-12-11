@@ -23,15 +23,15 @@
 //  ⚙️  CHANGE THESE BEFORE UPLOADING
 // ----------------------------------------------------------------
 
-const char* WIFI_SSID      = "102";
-const char* WIFI_PASSWORD  = "vishranti102";
+const char* WIFI_SSID      = "SPEED";
+const char* WIFI_PASSWORD  = "priy@sh2128";
 
 // Your PC IP - run `ipconfig` (Windows) or `ifconfig` (Mac/Linux)
-const char* BACKEND_IP     = "192.168.0.106";      // ← CHANGE THIS!
+const char* BACKEND_IP     = "192.168.1.37";      // ← CHANGE THIS!
 const int   BACKEND_PORT   = 5000;
 
 // Must match your backend shipments_db
-const char* SHIPMENT_ID    = "S47402";
+const char* SHIPMENT_ID    = "S001";
 const char* DEVICE_ID      = "ESP32_DEMO_001";
 
 // ----------------------------------------------------------------
@@ -170,7 +170,7 @@ void loop() {
     // 4. Safety: Pre-emptive cooling if very hot
     if (temperature > 15.0) {
       Serial.println("[SAFETY] Temp > 15°C → Pre-cooling at 60%");
-      setPeltier(153);  // 60% power
+      //setPeltier(153);  // 60% power
     }
 
     // 5. Send to backend
@@ -255,7 +255,7 @@ void sendSensorData(float temperature, float humidity,
         pwmValue = riskIndexToPWM(riskIndex, quality);
       }
 
-      setPeltier(pwmValue);
+      //setPeltier(pwmValue);                 //Disabled during testing
 
     } else {
       Serial.println("[ERROR] JSON parse failed");

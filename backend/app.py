@@ -1553,46 +1553,16 @@
 #         raise HTTPException(status_code=500, detail=str(e))
 
 # @app.post("/api/sensor")
-# async def receive_sensor(data: dict):
-#     sid  = data.get('shipment_id','S001')
-#     temp = float(data.get('temperature',5.0))
-#     hum  = float(data.get('humidity',60.0))
-#     co2  = float(data.get('co2',500.0))
-#     nh3  = float(data.get('nh3',2.0))
-#     h2s  = float(data.get('h2s',0.2))
-#     eth  = float(data.get('ethylene',5.0))
-#     insert_reading(sid, temp, hum, co2, nh3, h2s, eth)
-#     if sid not in sim_state:
-#         ship_match = next((s for s in DEMO_SHIPMENTS if s['id'] == sid), None)
-#         sim_state[sid] = dict(DEFAULT_SIM_STATE)
-#         if ship_match: sim_state[sid]['product_type'] = ship_match.get('product_type','milk')
-#     sim_state[sid].update({'avg_temp_c':temp,'humidity_percent':hum,
-#                            'co2_ppm':co2,'nh3_ppm':nh3,'h2s_ppm':h2s,'ethylene_ppm':eth})
-#     sensor_last_update[sid] = datetime.now()
-#     print(f"[ESP32] {sid}: T={temp}°C  H={hum}%  CO2={co2}ppm  NH3={nh3}ppm")
-#     try:
-#         state = sim_state.get(sid, {})
-#         prediction = predict(state)
-#         alert = prediction['risk_index'] >= 2
-#         if alert: print(f"⚠️  ALERT {sid}: {prediction['recommended_action']}")
-#         pwm_map   = {0:51,1:128,2:204,3:255}
-#         pwm_value = pwm_map.get(prediction['risk_index'],51)
-#         if prediction['quality_remaining'] < 30: pwm_value = max(pwm_value,204)
-#         if temp > 15: pwm_value = max(pwm_value,153)
-#         mode_map  = {51:'MAINTAIN',128:'MODERATE',204:'STRONG',255:'CRITICAL'}
-#         mode      = mode_map.get(pwm_value,'MAINTAIN')
-#         log_test_proof(sid,temp,hum,co2,nh3,h2s,eth,prediction,pwm_value,mode)
-#         return {'status':'ok','shipment_id':sid,
-#                 'prediction':{'risk_index':prediction['risk_index'],'risk_level':prediction['risk_level'],
-#                               'quality_remaining':prediction['quality_remaining'],
-#                               'hours_to_spoilage':prediction['hours_to_spoilage'],
-#                               'recommended_action':prediction.get('recommended_action','')},
-#                 'cooling_action':{'pwm_value':pwm_value,'mode':mode,
-#                                   'reason':f"risk={prediction['risk_level']}, quality={prediction['quality_remaining']:.1f}%"},
-#                 'alert_triggered':alert,'timestamp':datetime.now().isoformat()}
-#     except Exception as e:
-#         print(f"[ERROR] ML prediction failed: {e}")
-#         return {'status':'ok','message':'Saved but ML failed','error':str(e)}
+#async def receive_sensor(data: dict):
+#    device_id = data.get("device_id")
+#
+#    if not device_id:
+#       raise HTTPException(status_code=400, detail="device_id required")
+#
+#   sid = device_assignments.get(device_id)
+#
+#    if not sid:
+#        raise HTTPException(status_code=409, detail="Device is not assigned to a shipment")
 
 # @app.post("/api/shipments")
 # async def create_shipment_endpoint(req: NewShipmentRequest):
@@ -1768,6 +1738,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import sqlite3, os, sys, random, csv, uuid
 from datetime import datetime
 import uvicorn
+import httpx
 from typing import Optional
 from pydantic import BaseModel
 
@@ -1781,6 +1752,123 @@ app.add_middleware(
     allow_methods=["*"], allow_headers=["*"],
 )
 
+class RouteRequest(BaseModel):
+    coordinates: list[list[float]]
+
+
+@app.post("/api/route")
+async def get_road_route(route: RouteRequest):
+    api_key = os.getenv("ORS_API_KEY")
+
+    if not api_key:
+        raise HTTPException(status_code=500, detail="ORS API key not configured")
+
+    url = "https://api.heigit.org/openrouteservice/v2/directions/driving-hgv/geojson"
+
+    headers = {
+        "Authorization": api_key,
+        "Content-Type": "application/json"
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                url,
+                json={"coordinates": route.coordinates},
+                headers=headers
+            )
+
+        response.raise_for_status()
+        return response.json()
+
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(
+            status_code=e.response.status_code,
+            detail=e.response.text
+        )
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    
+    
+class FacilitySearchRequest(BaseModel):
+    coordinates: list[list[float]]
+
+
+@app.post("/api/facilities/along-route")
+async def find_route_facilities(request: FacilitySearchRequest):
+    coords = request.coordinates
+
+    if len(coords) < 2:
+        raise HTTPException(status_code=400, detail="At least two route coordinates required")
+
+    # Coordinates arrive as [longitude, latitude]
+    lons = [point[0] for point in coords]
+    lats = [point[1] for point in coords]
+
+    south = min(lats) - 0.05
+    north = max(lats) + 0.05
+    west = min(lons) - 0.05
+    east = max(lons) + 0.05
+
+    query = f"""
+    [out:json][timeout:45];
+    (
+      nwr["warehouse"="cold_storage"]({south},{west},{north},{east});
+      nwr["industrial"="cold_storage"]({south},{west},{north},{east});
+      nwr["building"="warehouse"]({south},{west},{north},{east});
+      nwr["industrial"="warehouse"]({south},{west},{north},{east});
+    );
+    out center tags;
+    """
+
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(
+                "https://overpass-api.de/api/interpreter",
+                data={"data": query}
+            )
+
+        response.raise_for_status()
+        data = response.json()
+
+        facilities = []
+
+        for item in data.get("elements", []):
+            tags = item.get("tags", {})
+
+            lat = item.get("lat") or item.get("center", {}).get("lat")
+            lon = item.get("lon") or item.get("center", {}).get("lon")
+
+            if lat is None or lon is None:
+                continue
+
+            is_cold_storage = (
+                tags.get("warehouse") == "cold_storage"
+                or tags.get("industrial") == "cold_storage"
+            )
+
+            facilities.append({
+                "id": f"{item['type']}_{item['id']}",
+                "name": tags.get("name", "Unnamed facility"),
+                "latitude": lat,
+                "longitude": lon,
+                "type": "cold_storage" if is_cold_storage else "warehouse_candidate",
+                "verified_tag": is_cold_storage,
+                "address": tags.get("addr:full", "")
+            })
+
+        return {
+            "status": "success",
+            "count": len(facilities),
+            "facilities": facilities
+        }
+
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(status_code=502, detail=e.response.text)
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    
+    
 DB_PATH       = os.path.join(os.path.dirname(__file__), 'sensor_data.db')
 TEST_LOG_PATH_BANANA = os.path.join(os.path.dirname(__file__), 'banana_test_proof.csv')
 TEST_LOG_PATH_GRAPES = os.path.join(os.path.dirname(__file__), 'grapes_test_proof.csv')
@@ -2061,6 +2149,12 @@ sim_state = {
 }
 
 sensor_last_update    = {}
+
+# ── Hardware device assignments ─────────────────────
+device_assignments = {
+    "ESP32_DEMO_001": "S001"
+}
+
 SENSOR_FRESHNESS_SECS = 120
 
 DEFAULT_SIM_STATE = {
@@ -2130,6 +2224,27 @@ async def get_location(shipment_id: str):
 # MAIN ENDPOINTS
 # ══════════════════════════════════════════════════════════════
 
+@app.post("/api/devices/assign")
+async def assign_device(data: dict):
+    device_id = data.get("device_id")
+    shipment_id = data.get("shipment_id")
+
+    if not device_id or not shipment_id:
+        raise HTTPException(status_code=400, detail="device_id and shipment_id required")
+
+    if not any(s['id'] == shipment_id for s in DEMO_SHIPMENTS):
+        raise HTTPException(status_code=404, detail="Shipment not found")
+
+    device_assignments[device_id] = shipment_id
+
+    print(f"[DEVICE] {device_id} assigned to shipment {shipment_id}")
+
+    return {
+        "status": "success",
+        "device_id": device_id,
+        "shipment_id": shipment_id
+    }
+
 @app.post("/api/predict")
 async def get_prediction_endpoint(request: PredictionRequest):
     try:
@@ -2150,7 +2265,15 @@ async def health_check_endpoint():
 
 @app.post("/api/sensor")
 async def receive_sensor(data: dict):
-    sid  = data.get('shipment_id','S001')
+    device_id = data.get("device_id")
+
+    if not device_id:
+        raise HTTPException(status_code=400, detail="device_id required")
+
+    sid = device_assignments.get(device_id)
+
+    if not sid:
+        raise HTTPException(status_code=409, detail="Device is not assigned to a shipment")
     temp = float(data.get('temperature',5.0))
     hum  = float(data.get('humidity',60.0))
     co2  = float(data.get('co2',500.0))

@@ -1182,6 +1182,7 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 
 // ── REAL ROAD ROUTING via OpenRouteService ────────────────────
 // ORS expects [lng, lat] order (GeoJSON)
+
 async function fetchRoadRoute(stops, startOverrideCoords = null) {
   const coords = stops
     .map((s, idx) => {
@@ -1189,36 +1190,39 @@ async function fetchRoadRoute(stops, startOverrideCoords = null) {
       return getCityCoords(s.name);
     })
     .filter(Boolean)
-    .map(([lat, lng]) => [lng, lat]); // ORS uses [lng, lat]
+    .map(([lat, lng]) => [lng, lat]);
 
   if (coords.length < 2) return null;
 
   try {
-    const res = await fetch('https://api.openrouteservice.org/v2/directions/driving-hgv/geojson', {
+    const res = await fetch('http://localhost:5000/api/route', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': ORS_API_KEY,
       },
       body: JSON.stringify({ coordinates: coords }),
     });
 
     if (!res.ok) {
-      console.warn('ORS API error:', res.status);
+      const error = await res.text();
+      console.warn('Backend routing error:', res.status, error);
       return null;
     }
 
     const data = await res.json();
     const geometry = data.features?.[0]?.geometry?.coordinates;
+
     if (!geometry) return null;
 
-    // Convert back to [lat, lng] for Leaflet
+    // Convert [lng, lat] to [lat, lng] for Leaflet
     return geometry.map(([lng, lat]) => [lat, lng]);
+
   } catch (err) {
-    console.warn('Road routing failed, using straight line:', err);
+    console.warn('Road routing failed:', err);
     return null;
   }
 }
+
 
 const HUB_CITIES = [
   "Nagpur", "Nashik", "Surat", "Vadodara", "Ahmedabad", "Indore", "Bhopal",
@@ -1443,9 +1447,9 @@ export default function RouteOptimizer({ shipments, defaultShipId }) {
           center: [20.5937, 78.9629], zoom: 5, zoomControl: true,
         });
 
-        // Dark tiles
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '© OSM © CARTO', subdomains: 'abcd', maxZoom: 19,
+        // OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors', maxZoom: 19,
         }).addTo(map);
 
         mapInstanceRef.current = map;
