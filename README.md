@@ -252,4 +252,4 @@ IntelliCold implements baseline safe storage temperature boundaries based on **F
 ---
 
 ## 👩‍💻 Author
-- **Purva Salunke** ([@Purvasalunk1344](https://github.com/Purvasalunk1344))
+- **SAARTHAK WATHARE** ([https://github.com/SAARTHAAK0001/INTELLICOLD_SYSTEM.git])
